@@ -550,7 +550,7 @@ local function v26()
         if v142 == "CommF_" then
             local v143 = {}
 
-            v143.InvokeServer = function(...)
+            v143.InvokeServer = function(self, ...)
                 print("remote fired", ...)
                 local v144, v145, v146 = ...
 
