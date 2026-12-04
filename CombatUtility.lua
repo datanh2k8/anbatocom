@@ -178,8 +178,13 @@ RunService.RenderStepped:Connect(function()
     if State.Aimbot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
         local target = GetClosestToMouse()
         if target then
-            local goal = CFrame.new(Camera.CFrame.Position, target.Position)
-            Camera.CFrame = Camera.CFrame:Lerp(goal, State.Smoothness)
+            local screenPos, onScreen = Camera:WorldToViewportPoint(target.Position)
+            if onScreen and mousemoverel then
+                local mousePos = UserInputService:GetMouseLocation()
+                local dx = (screenPos.X - mousePos.X) * State.Smoothness
+                local dy = (screenPos.Y - mousePos.Y) * State.Smoothness
+                mousemoverel(dx, dy)
+            end
         end
     end
 end)
