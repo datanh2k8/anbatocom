@@ -446,9 +446,18 @@ AddSection(TabFruit, "Fruit")
 AddButton(TabFruit, "Random Fruit (Cousin)", function()
     pcall(function() CommF:InvokeServer("Cousin", "Buy") end)
 end)
+AddToggle(TabFruit, "Auto Store Fruit", "AutoStoreFruit")
+
+-- Populate Fishing
+AddSection(TabFishing, "Fishing")
+AddToggle(TabFishing, "Auto Fishing", "AutoFishing")
+
+-- Populate ESP in Stats And Esp
+AddSection(TabStats, "ESP")
+AddToggle(TabStats, "ESP Players", "EspPlayers")
+AddToggle(TabStats, "ESP Fruits", "EspFruits")
 
 -- Placeholders for remaining tabs
-AddSection(TabFishing, "Fishing (Coming Soon)")
 AddSection(TabQuest, "Quest And Item (Coming Soon)")
 AddSection(TabSea, "Sea Event (Coming Soon)")
 AddSection(TabVolcano, "Volcano Event (Coming Soon)")
@@ -507,5 +516,181 @@ task.spawn(function()
         if State.AutoStatDefense then pcall(function() CommF:InvokeServer("AddPoint", "Defense", 1) end) end
         if State.AutoStatSword then pcall(function() CommF:InvokeServer("AddPoint", "Sword", 1) end) end
         if State.AutoStatFruit then pcall(function() CommF:InvokeServer("AddPoint", "Demon Fruit", 1) end) end
+    end
+end)
+
+
+-- ==========================================
+-- EXTENDED FEATURES (PORTED FROM OUTPUT.LUA)
+-- ==========================================
+local QuestsModule = require(ReplicatedStorage:WaitForChild("Quests"))
+local GuideModule = require(ReplicatedStorage:WaitForChild("GuideModule"))
+local BlacklistQuests = {"MarineQuest", "BartiloQuest", "CitizenQuest", "Trainees"}
+
+local function GetQuestForLevel(lvl)
+    local bestReq, best = 0, nil
+    for qName, qList in pairs(QuestsModule) do
+        if not table.find(BlacklistQuests, qName) then
+            for qId, qData in pairs(qList) do
+                local req = qData.LevelReq
+                for mobName, count in pairs(qData.Task) do
+                    if lvl >= req and req >= bestReq and count > 1 then
+                        bestReq = req
+                        best = {NameQuest = qName, ID = qId, Mob = mobName, LevelReq = req}
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- Auto Farm Level
+task.spawn(function()
+    while task.wait(0.2) do
+        if State.AutoFarmLevel then
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local data = LocalPlayer:FindFirstChild("Data")
+                if not hrp or not data then return end
+
+                local qInfo = GetQuestForLevel(data.Level.Value)
+                if not qInfo then return end
+
+                local questUI = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
+                if questUI and not questUI.Visible then
+                    local npcName = GuideModule.Data and GuideModule.Data.LastClosestNPC
+                    local npc = npcName and (workspace.NPCs:FindFirstChild(npcName) or ReplicatedStorage.NPCs:FindFirstChild(npcName))
+                    if npc and npc:FindFirstChild("HumanoidRootPart") then
+                        TweenTo(npc.HumanoidRootPart.CFrame * CFrame.new(0, 3, 2), 300)
+                        if (hrp.Position - npc.HumanoidRootPart.Position).Magnitude < 15 then
+                            CommF:InvokeServer("StartQuest", qInfo.NameQuest, qInfo.ID)
+                            task.wait(0.5)
+                        end
+                    else
+                        CommF:InvokeServer("StartQuest", qInfo.NameQuest, qInfo.ID)
+                    end
+                else
+                    for _, mob in ipairs(workspace.Enemies:GetChildren()) do
+                        local hum = mob:FindFirstChildOfClass("Humanoid")
+                        local mhrp = mob:FindFirstChild("HumanoidRootPart")
+                        if mob.Name == qInfo.Mob and hum and hum.Health > 0 and mhrp then
+                            repeat
+                                task.wait(0.1)
+                                EnsureBuso()
+                                EquipWeapon(State.SelectedWeapon)
+                                TweenTo(mhrp.CFrame * CFrame.new(0, 18, 0), 320)
+                                DoAttack()
+                            until not State.AutoFarmLevel or not mob.Parent or hum.Health <= 0 or (questUI and not questUI.Visible)
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Factory Raid (Sea 2) & Auto Pirate Raid (Sea 3)
+task.spawn(function()
+    while task.wait(0.4) do
+        if State.AutoFactoryRaid and SeaIndex == 2 then
+            pcall(function()
+                local core = workspace.Enemies:FindFirstChild("Core")
+                if core and core:FindFirstChild("HumanoidRootPart") and core:FindFirstChildOfClass("Humanoid") and core.Humanoid.Health > 0 then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(core.HumanoidRootPart.CFrame * CFrame.new(0, 15, 0), 320)
+                    DoAttack()
+                end
+            end)
+        elseif State.AutoPirateRaid and SeaIndex == 3 then
+            pcall(function()
+                for _, mob in ipairs(workspace.Enemies:GetChildren()) do
+                    local hum = mob:FindFirstChildOfClass("Humanoid")
+                    local mhrp = mob:FindFirstChild("HumanoidRootPart")
+                    if hum and hum.Health > 0 and mhrp and (mhrp.Position - Vector3.new(-5496, 313, -2841)).Magnitude < 500 then
+                        EnsureBuso()
+                        EquipWeapon(State.SelectedWeapon)
+                        TweenTo(mhrp.CFrame * CFrame.new(0, 18, 0), 320)
+                        DoAttack()
+                        break
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Farm Ectoplasm (Sea 2 Cursed Ship)
+task.spawn(function()
+    local ectoMobs = {"Ship Deckhand", "Ship Engineer", "Ship Steward", "Ship Officer"}
+    while task.wait(0.3) do
+        if State.AutoFarmEctoplasm and SeaIndex == 2 then
+            pcall(function()
+                local found = false
+                for _, mob in ipairs(workspace.Enemies:GetChildren()) do
+                    local hum = mob:FindFirstChildOfClass("Humanoid")
+                    local mhrp = mob:FindFirstChild("HumanoidRootPart")
+                    if table.find(ectoMobs, mob.Name) and hum and hum.Health > 0 and mhrp then
+                        found = true
+                        EnsureBuso()
+                        EquipWeapon(State.SelectedWeapon)
+                        TweenTo(mhrp.CFrame * CFrame.new(0, 18, 0), 320)
+                        DoAttack()
+                        break
+                    end
+                end
+                if not found then
+                    CommF:InvokeServer("requestEntrance", Vector3.new(923.21, 126.97, 32852.83))
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Store Fruit
+task.spawn(function()
+    while task.wait(1) do
+        if State.AutoStoreFruit then
+            pcall(function()
+                for _, item in ipairs(LocalPlayer.Backpack:GetChildren()) do
+                    local eatRemote = item:FindFirstChild("EatRemote", true)
+                    if eatRemote then
+                        CommF:InvokeServer("StoreFruit", eatRemote.Parent:GetAttribute("OriginalName"), item)
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Fishing
+task.spawn(function()
+    while task.wait(0.6) do
+        if State.AutoFishing then
+            pcall(function()
+                local fishRep = ReplicatedStorage:FindFirstChild("FishReplicated")
+                local fishReq = fishRep and fishRep:FindFirstChild("FishingRequest")
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if not fishReq or not hrp then return end
+                local tool = char:FindFirstChildOfClass("Tool")
+                if not tool or not tool.Name:find("Rod") then
+                    for _, t in ipairs(LocalPlayer.Backpack:GetChildren()) do
+                        if t.Name:find("Rod") then char.Humanoid:EquipTool(t) tool = t break end
+                    end
+                end
+                if tool then
+                    local st = tool:GetAttribute("State")
+                    if st == "ReeledIn" or not st then
+                        fishReq:InvokeServer("Cast", {CastPosition = hrp.Position + hrp.CFrame.LookVector * 30})
+                    elseif st == "Bite" then
+                        fishReq:InvokeServer("Reel")
+                    end
+                end
+            end)
+        end
     end
 end)
