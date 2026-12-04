@@ -92,10 +92,17 @@ local function EnsureBuso()
     end
 end
 
--- Helper: Attack
+-- Helper: Attack (RegisterAttack + RegisterHit + VirtualUser fallback)
 local VirtualUser = game:GetService("VirtualUser")
-local function DoAttack()
+local function DoAttack(targetMob)
     pcall(function()
+        local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+        local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+        local regHit = net and net:FindFirstChild("RE/RegisterHit")
+        if regAttack and regHit and targetMob and targetMob:FindFirstChild("HumanoidRootPart") then
+            regAttack:FireServer(0)
+            regHit:FireServer(targetMob.HumanoidRootPart, {})
+        end
         VirtualUser:CaptureController()
         VirtualUser:Button1Down(Vector2.new(1280, 672))
     end)
