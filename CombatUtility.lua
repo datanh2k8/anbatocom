@@ -77,6 +77,7 @@ List.BackgroundTransparency = 1
 local layout = Instance.new("UIListLayout", List)
 layout.Padding = UDim.new(0, 6)
 
+local RefreshButtons = {}
 local function AddToggle(label, key, onChange)
     local btn = Instance.new("TextButton", List)
     btn.Size = UDim2.new(1, 0, 0, 30)
@@ -90,6 +91,7 @@ local function AddToggle(label, key, onChange)
         btn.Text = string.format("  [%s] %s", State[key] and "ON" or "OFF", label)
         btn.TextColor3 = State[key] and Color3.fromRGB(240, 185, 11) or Color3.fromRGB(210, 210, 210)
     end
+    RefreshButtons[key] = refresh
     refresh()
 
     btn.MouseButton1Click:Connect(function()
@@ -99,7 +101,7 @@ local function AddToggle(label, key, onChange)
     end)
 end
 
-AddToggle("Aimbot (Hold RMB)", "Aimbot")
+AddToggle("Aimbot (LeftShift)", "Aimbot")
 AddToggle("Team Check", "TeamCheck")
 AddToggle("Show FOV Circle", "ShowFov")
 AddToggle("Hitbox Expander (12)", "Hitbox", function(on)
@@ -129,8 +131,12 @@ AddToggle("ESP Player", "Esp", function(on)
 end)
 
 UserInputService.InputBegan:Connect(function(input, gp)
-    if not gp and input.KeyCode == Enum.KeyCode.RightControl then
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.RightControl then
         Frame.Visible = not Frame.Visible
+    elseif input.KeyCode == Enum.KeyCode.LeftShift then
+        State.Aimbot = not State.Aimbot
+        if RefreshButtons.Aimbot then RefreshButtons.Aimbot() end
     end
 end)
 
@@ -175,7 +181,7 @@ RunService.RenderStepped:Connect(function()
         FovCircle.Visible = State.Aimbot and State.ShowFov
     end
 
-    if State.Aimbot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+    if State.Aimbot then
         local target = GetClosestToMouse()
         if target then
             local screenPos, onScreen = Camera:WorldToViewportPoint(target.Position)
