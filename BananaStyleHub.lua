@@ -457,11 +457,31 @@ AddSection(TabStats, "ESP")
 AddToggle(TabStats, "ESP Players", "EspPlayers")
 AddToggle(TabStats, "ESP Fruits", "EspFruits")
 
--- Placeholders for remaining tabs
-AddSection(TabQuest, "Quest And Item (Coming Soon)")
-AddSection(TabSea, "Sea Event (Coming Soon)")
-AddSection(TabVolcano, "Volcano Event (Coming Soon)")
-AddSection(TabMirage, "Mirage And Race (Coming Soon)")
+-- Populate Quest And Item
+AddSection(TabQuest, "Quests & Bosses")
+AddToggle(TabQuest, "Auto Elite Hunter", "AutoEliteHunter")
+AddToggle(TabQuest, "Auto Saber (Sea 1)", "AutoSaber")
+AddToggle(TabQuest, "Auto Bartilo Quest (Sea 2)", "AutoBartilo")
+AddToggle(TabQuest, "Auto Cake Prince (Sea 3)", "AutoCakePrince")
+
+-- Populate Sea Event
+AddSection(TabSea, "Sea Events")
+AddToggle(TabSea, "Auto Sea Beast", "AutoSeaBeast")
+AddToggle(TabSea, "Auto Terror Shark", "AutoTerrorShark")
+AddToggle(TabSea, "Auto Shark & Piranha", "AutoSharkPiranha")
+AddToggle(TabSea, "Auto Fish Boat", "AutoFishBoat")
+
+-- Populate Volcano Event
+AddSection(TabVolcano, "Prehistoric / Volcano")
+AddToggle(TabVolcano, "Tween to Prehistoric Island", "TweenPrehistoric")
+AddToggle(TabVolcano, "Auto Kill Lava Golems", "AutoKillGolems")
+AddToggle(TabVolcano, "Auto Collect Dragon Egg", "AutoCollectDragonEgg")
+
+-- Populate Mirage And Race
+AddSection(TabMirage, "Mirage & Race")
+AddToggle(TabMirage, "Tween to Mirage Island", "TweenMirage")
+AddToggle(TabMirage, "Auto Active Race V3", "AutoRaceV3")
+AddToggle(TabMirage, "Auto Active Race V4", "AutoRaceV4")
 
 -- Search Filter
 SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -689,6 +709,116 @@ task.spawn(function()
                     elseif st == "Bite" then
                         fishReq:InvokeServer("Reel")
                     end
+                end
+            end)
+        end
+    end
+end)
+
+
+-- ==========================================
+-- QUEST, SEA, VOLCANO, MIRAGE & RACE LOOPS
+-- ==========================================
+task.spawn(function()
+    local eliteNames = {"Diablo", "Urban", "Deandre"}
+    while task.wait(0.3) do
+        if State.AutoEliteHunter and SeaIndex == 3 then
+            pcall(function()
+                local found = nil
+                for _, name in ipairs(eliteNames) do
+                    local mob = workspace.Enemies:FindFirstChild(name) or ReplicatedStorage:FindFirstChild(name)
+                    if mob and mob:FindFirstChild("HumanoidRootPart") and mob:FindFirstChildOfClass("Humanoid") and mob.Humanoid.Health > 0 then
+                        found = mob
+                        break
+                    end
+                end
+                if found then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(found.HumanoidRootPart.CFrame * CFrame.new(0, 18, 0), 320)
+                    DoAttack()
+                else
+                    CommF:InvokeServer("EliteHunter")
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.3) do
+        if State.AutoSeaBeast then
+            pcall(function()
+                local sb = workspace:FindFirstChild("SeaBeasts") and workspace.SeaBeasts:FindFirstChild("SeaBeast1")
+                if sb and sb:FindFirstChild("HumanoidRootPart") then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(sb.HumanoidRootPart.CFrame * CFrame.new(0, 40, 0), 320)
+                    DoAttack()
+                end
+            end)
+        elseif State.AutoTerrorShark then
+            pcall(function()
+                local ts = workspace.Enemies:FindFirstChild("Terrorshark")
+                if ts and ts:FindFirstChild("HumanoidRootPart") and ts:FindFirstChildOfClass("Humanoid") and ts.Humanoid.Health > 0 then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(ts.HumanoidRootPart.CFrame * CFrame.new(0, 25, 0), 320)
+                    DoAttack()
+                end
+            end)
+        elseif State.AutoSharkPiranha then
+            pcall(function()
+                for _, mob in ipairs(workspace.Enemies:GetChildren()) do
+                    if (mob.Name == "Shark" or mob.Name == "Piranha") and mob:FindFirstChild("HumanoidRootPart") and mob:FindFirstChildOfClass("Humanoid") and mob.Humanoid.Health > 0 then
+                        EnsureBuso()
+                        EquipWeapon(State.SelectedWeapon)
+                        TweenTo(mob.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0), 320)
+                        DoAttack()
+                        break
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.5) do
+        if State.TweenPrehistoric then
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local pre = map and map:FindFirstChild("PrehistoricIsland")
+                if pre then
+                    TweenTo(pre:GetPivot() * CFrame.new(0, 50, 0), 320)
+                end
+            end)
+        elseif State.TweenMirage then
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local mirage = map and map:FindFirstChild("MysticIsland")
+                if mirage then
+                    TweenTo(mirage:GetPivot() * CFrame.new(0, 80, 0), 320)
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(1) do
+        if State.AutoRaceV3 then
+            pcall(function()
+                Remotes.CommE:FireServer("ActivateAbility")
+            end)
+        end
+        if State.AutoRaceV4 then
+            pcall(function()
+                local char = LocalPlayer.Character
+                local re = char and char:FindFirstChild("RaceEnergy")
+                if re and re.Value == 1 then
+                    game:GetService("VirtualInputManager"):SendKeyEvent(true, "Y", false, game)
+                    game:GetService("VirtualInputManager"):SendKeyEvent(false, "Y", false, game)
                 end
             end)
         end
