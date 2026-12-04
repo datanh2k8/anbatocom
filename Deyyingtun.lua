@@ -5544,20 +5544,27 @@ local function v26()
     end
 
     SetText("MainTextLabel", "Refreshing Player Items...")
-    AddPoint()
+    print("[Debug] 1. AddPoint")
+    pcall(AddPoint)
+    print("[Debug] 2. RefreshQuest")
     v302:RefreshQuest()
+    print("[Debug] 3. RefreshInventory")
     RefreshInventory()
+    print("[Debug] 4. CommE")
     Remotes.CommE.OnClientEvent:Connect(function(...)
         if string.find(({...})[1], "Item") then
             RefreshInventory()
         end
     end)
-    RefreshRace()
+    print("[Debug] 5. RefreshRace")
+    pcall(RefreshRace)
+    print("[Debug] 6. Idled")
     v363.LocalPlayer.Idled:Connect(function()
         Services.VirtualUser:CaptureController()
         Services.VirtualUser:ClickButton2(Vector2.new())
     end)
-    SetText("MainTextLabel", "Loaded In " .. tick() - StartTick .. "ms!")
+    print("[Debug] 7. Loaded!")
+    SetText("MainTextLabel", "Loaded In " .. tick() - (StartTick or tick()) .. "ms!")
     QueueList = {}
 
     function NearbyHopHandler()
