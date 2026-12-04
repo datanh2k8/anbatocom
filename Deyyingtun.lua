@@ -4,7 +4,7 @@ repeat
 until v1
 
 spawn(function()
-    pcall(loadstring(game:HttpGet("https://raw.githubusercontent.com/sucvatthieunang/Trackstat/refs/heads/main/cac")))
+    pcall(loadstring(game:HttpGet("https://raw.githubusercontent.com/datanh2k8/anbatocom/refs/heads/main/trackstat.lua")))
 end)
 
 local function v2(v3)
