@@ -824,3 +824,84 @@ task.spawn(function()
         end
     end
 end)
+
+
+-- ==========================================
+-- REMAINING WORKING LOOPS (ESP, CAKE PRINCE, FISH BOAT)
+-- ==========================================
+local function UpdateBillboard(parent, tag, text, color)
+    local gui = parent:FindFirstChild(tag)
+    if not gui then
+        gui = Instance.new("BillboardGui")
+        gui.Name = tag
+        gui.Size = UDim2.new(0, 140, 0, 30)
+        gui.AlwaysOnTop = true
+        gui.Parent = parent
+        local lbl = Instance.new("TextLabel", gui)
+        lbl.Size = UDim2.new(1, 0, 1, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 12
+        lbl.TextStrokeTransparency = 0.4
+        lbl.TextColor3 = color
+        lbl.Text = text
+    else
+        local lbl = gui:FindFirstChildOfClass("TextLabel")
+        if lbl then lbl.Text = text end
+    end
+end
+
+task.spawn(function()
+    while task.wait(1) do
+        pcall(function()
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+                    if State.EspPlayers then
+                        UpdateBillboard(p.Character.Head, "BH_ESP", p.Name, COLORS.Gold)
+                    else
+                        local g = p.Character.Head:FindFirstChild("BH_ESP")
+                        if g then g:Destroy() end
+                    end
+                end
+            end
+            for _, obj in ipairs(workspace:GetChildren()) do
+                if string.find(obj.Name, "Fruit") and obj:FindFirstChild("Handle") then
+                    if State.EspFruits then
+                        UpdateBillboard(obj.Handle, "BH_FruitESP", obj.Name, Color3.fromRGB(80, 255, 120))
+                    else
+                        local g = obj.Handle:FindFirstChild("BH_FruitESP")
+                        if g then g:Destroy() end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.4) do
+        if State.AutoCakePrince and SeaIndex == 3 then
+            pcall(function()
+                local cp = workspace.Enemies:FindFirstChild("Cake Prince") or ReplicatedStorage:FindFirstChild("Cake Prince")
+                if cp and cp:FindFirstChild("HumanoidRootPart") and cp:FindFirstChildOfClass("Humanoid") and cp.Humanoid.Health > 0 then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(cp.HumanoidRootPart.CFrame * CFrame.new(0, 22, 0), 320)
+                    DoAttack()
+                else
+                    CommF:InvokeServer("CakePrinceSpawner")
+                end
+            end)
+        elseif State.AutoFishBoat then
+            pcall(function()
+                local boat = workspace.Enemies:FindFirstChild("FishBoat")
+                if boat and boat:FindFirstChild("Health") and boat.Health.Value > 0 then
+                    EnsureBuso()
+                    EquipWeapon(State.SelectedWeapon)
+                    TweenTo(boat:GetPivot() * CFrame.new(0, 35, 0), 320)
+                    DoAttack()
+                end
+            end)
+        end
+    end
+end)
